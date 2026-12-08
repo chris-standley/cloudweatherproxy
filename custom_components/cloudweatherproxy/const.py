@@ -93,3 +93,9 @@ UNIT_DESCRIPTION_MAPPING: Final = {
 CONF_WUNDERGROUND_PROXY: Final = "weatherunderground_proxy"
 CONF_WEATHERCLOUD_PROXY: Final = "weathercloud_proxy"
 CONF_DNS_SERVERS: Final = "dns_servers"
+CONF_WEBHOOK_ID: Final = "webhook_id"
+
+# Base path of the unauthenticated webhook routes. The webhook ID (a random
+# secret per config entry) follows it, then the path the station uses.
+WEBHOOK_PATH: Final = "/api/cloudweatherproxy"
+DATA_WEBHOOK_VIEWS: Final = f"{DOMAIN}_webhook_views"

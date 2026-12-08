@@ -14,8 +14,21 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_DNS_SERVERS, CONF_WEATHERCLOUD_PROXY, CONF_WUNDERGROUND_PROXY, DOMAIN
-from .web import WeathercloudReceiver, WundergroundReceiver
+from .const import (
+    CONF_DNS_SERVERS,
+    CONF_WEATHERCLOUD_PROXY,
+    CONF_WEBHOOK_ID,
+    CONF_WUNDERGROUND_PROXY,
+    DATA_WEBHOOK_VIEWS,
+    DOMAIN,
+)
+from .web import (
+    WeathercloudReceiver,
+    WeathercloudWebhookReceiver,
+    WundergroundReceiver,
+    WundergroundWebhookReceiver,
+    generate_webhook_id,
+)
 from .entity import CloudWeatherEntity
 
 PLATFORMS: list[Platform] = [Platform.SENSOR]
@@ -44,6 +57,12 @@ class DomainData:
 
 async def async_setup_entry(hass: HomeAssistant, entry: CloudWeatherProxyConfigEntry) -> bool:
     """Set up Cloud Weather Proxy from a config entry."""
+
+    # Entries created before webhook support get their webhook ID here.
+    if not entry.data.get(CONF_WEBHOOK_ID):
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_WEBHOOK_ID: generate_webhook_id()}
+        )
 
     proxies = [
         DataSink.WUNDERGROUND] if entry.data[CONF_WUNDERGROUND_PROXY] else []
@@ -79,6 +98,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: CloudWeatherProxyConfigE
 
     hass.http.register_view(WundergroundReceiver(cloudweather))
     hass.http.register_view(WeathercloudReceiver(cloudweather))
+
+    # The webhook routes find the current entry on each request, so they are
+    # registered once per Home Assistant run rather than on every reload.
+    if not hass.data.get(DATA_WEBHOOK_VIEWS):
+        hass.http.register_view(WundergroundWebhookReceiver(hass))
+        hass.http.register_view(WeathercloudWebhookReceiver(hass))
+        hass.data[DATA_WEBHOOK_VIEWS] = True
 
     return True
 

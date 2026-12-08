@@ -16,7 +16,16 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, ConfigEnt
 # from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.network import get_url
 
-from .const import CONF_WUNDERGROUND_PROXY, CONF_WEATHERCLOUD_PROXY, CONF_DNS_SERVERS, DOMAIN
+from .const import (
+    CONF_DNS_SERVERS,
+    CONF_WEATHERCLOUD_PROXY,
+    CONF_WEBHOOK_ID,
+    CONF_WUNDERGROUND_PROXY,
+    DOMAIN,
+)
+from .web import generate_webhook_id, webhook_paths
+
+CONF_NEW_WEBHOOK_ID = "new_webhook_id"
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,11 +51,14 @@ class CloudWeatherProxyConfigFlow(ConfigFlow, domain=DOMAIN):
             base_url = URL(get_url(self.hass))
             assert base_url.host
 
+            webhook_id = generate_webhook_id()
             return self.async_create_entry(
                 title="Cloud Weather Proxy",
-                data=user_input,
+                data={**user_input, CONF_WEBHOOK_ID: webhook_id},
                 description_placeholders={
-                    "address": base_url.host, "port": str(base_url.port)
+                    "address": base_url.host,
+                    "port": str(base_url.port),
+                    **webhook_paths(webhook_id),
                 },
             )
 
@@ -95,14 +107,18 @@ class CloudWeatherProxyConfigFlow(ConfigFlow, domain=DOMAIN):
                 await listener.proxy.close()
                 listener.proxy = None
 
+            data_updates = {
+                CONF_WUNDERGROUND_PROXY: user_input[CONF_WUNDERGROUND_PROXY],
+                CONF_WEATHERCLOUD_PROXY: user_input[CONF_WEATHERCLOUD_PROXY],
+                CONF_DNS_SERVERS: user_input[CONF_DNS_SERVERS],
+            }
+            if user_input.get(CONF_NEW_WEBHOOK_ID):
+                data_updates[CONF_WEBHOOK_ID] = generate_webhook_id()
+
             self._abort_if_unique_id_mismatch()
             return self.async_update_reload_and_abort(
                 config_entry,
-                data_updates={
-                    CONF_WUNDERGROUND_PROXY: user_input[CONF_WUNDERGROUND_PROXY],
-                    CONF_WEATHERCLOUD_PROXY: user_input[CONF_WEATHERCLOUD_PROXY],
-                    CONF_DNS_SERVERS: user_input[CONF_DNS_SERVERS],
-                },
+                data_updates=data_updates,
             )
 
         return self.async_show_form(
@@ -112,6 +128,10 @@ class CloudWeatherProxyConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_WUNDERGROUND_PROXY, default=(DataSink.WUNDERGROUND in current_proxy_settings)): bool,
                     vol.Required(CONF_WEATHERCLOUD_PROXY, default=(DataSink.WEATHERCLOUD in current_proxy_settings)): bool,
                     vol.Optional(CONF_DNS_SERVERS, default=",".join(current_dns_servers)): str,
+                    vol.Optional(CONF_NEW_WEBHOOK_ID, default=False): bool,
                 }
+            ),
+            description_placeholders=webhook_paths(
+                config_entry.data.get(CONF_WEBHOOK_ID) or "(created on next start)"
             ),
         )

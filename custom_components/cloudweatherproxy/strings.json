@@ -13,19 +13,21 @@
         }
       },
       "reconfigure": {
-        "description": "All data forwarded to Home Assistant is processed. Optionally you can forward the data to their intended data sink. Please select for which services you want to enable this feature",
+        "description": "All data forwarded to Home Assistant is processed. Optionally you can forward the data to their intended data sink. Please select for which services you want to enable this feature\n\nStations that can't send a Home Assistant access token can upload without one through these paths, from the local network only:\n- Weather Underground: `{wunderground_path}`\n- Weathercloud: `{weathercloud_path}`\n\nAnyone who knows them can send readings, so keep them private.",
         "data": {
           "weatherunderground_proxy": "Proxy Weather Underground",
           "weathercloud_proxy": "Proxy Weathercloud",
-          "dns_servers": "DNS Servers"
+          "dns_servers": "DNS Servers",
+          "new_webhook_id": "Create new webhook paths"
         },
         "data_description": {
-          "dns_servers": "DNS Servers used for looking up the actual IPs of the domains. Can be a comma separated list of IPs."
+          "dns_servers": "DNS Servers used for looking up the actual IPs of the domains. Can be a comma separated list of IPs.",
+          "new_webhook_id": "Replaces the webhook ID in the paths above, for example if they were shared by mistake. Update your forwarding HTTP server afterwards."
         }
       }
     },
     "create_entry": {
-      "default": "To finish setting up the integration, please follow the guide from the README in regards on how to setup the DNS and HTTP server.\n\nThe destination address for HomeAssistant is `https://{address}:{port}`."
+      "default": "To finish setting up the integration, please follow the guide from the README in regards on how to setup the DNS and HTTP server.\n\nThe destination address for HomeAssistant is `https://{address}:{port}`.\n\nIf your forwarding HTTP server can't add an access token, send uploads to these paths instead (local network only):\n- Weather Underground: `{wunderground_path}`\n- Weathercloud: `{weathercloud_path}`\n\nYou can see them again under Reconfigure."
     },
     "abort": {
       "single_instance": "Only a single instance can run at the same time as they occupy the same paths.",

@@ -77,6 +77,16 @@ An example setup is provided in the directory *examples*. It sets up a docker st
   * Replace `<homeassistant>` with your HomeAssistant address and port
 * [Corefile](examples/Corefile)
   * Replace `<yourip>` with your MITM IP address, i.e. the server running the Caddy and CoreDNS.
+
+#### Without an access token (webhook paths)
+
+A long-lived access token can do anything your Home Assistant user can. If you'd rather not give one to the HTTP server, forward to the webhook paths instead. Each config entry has a random webhook ID, and these paths accept uploads without a token, but only from the local network:
+
+* Weather Underground: `/api/cloudweatherproxy/<webhook_id>/weatherstation/updateweatherstation.php`
+* Weathercloud: `/api/cloudweatherproxy/<webhook_id>/v01/set/...`
+
+The full paths are shown after setup and under **Reconfigure**, which can also create a new webhook ID. Anyone on your network who knows them can send readings, so keep them private. In the example Caddyfile, rewrite to these paths and drop the `Authorization` header.
+
 ## Configuration is done in the UI
 
 <!---->
